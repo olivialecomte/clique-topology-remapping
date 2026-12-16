@@ -1,0 +1,19 @@
+[project]
+name = "tda-giusti"
+version = "0.1.0"
+description = "Can clique topology tell a shared map from a remapped one? (TDA project, UniFR, Autumn 2026)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "matplotlib",
+    "ripser",
+    "gudhi",
+]
+
+[dependency-groups]
+dev = [
+    "jupyterlab",
+    "ipykernel",
+]
