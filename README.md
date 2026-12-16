@@ -16,8 +16,8 @@ REM activity that uses a **different (remapped) map**, using simulated place cel
 | | REM-same | REM-remapped | Test |
 |---|---|---|---|
 | Clique topology: classified geometric | 50/50 rats | 50/50 rats | top-whisker test vs geometric controls |
-| Clique topology: paired difference β̄₁ / β̄₂ / β̄₃ | | −0.04 / +0.04 / −0.02 | Wilcoxon, p = 0.09 / 0.69 / 0.56 |
-| Waking map: median shift per cell | 3.9 cm | 30.9 cm | larger in 20/20 rats, Wilcoxon p = 1.9 × 10⁻⁶ |
+| Clique topology: paired difference $\bar\beta_1$ / $\bar\beta_2$ / $\bar\beta_3$ | | $-0.04$ / $+0.04$ / $-0.02$ | Wilcoxon, $p = 0.09$ / $0.69$ / $0.56$ |
+| Waking map: median shift per cell | 3.9 cm | 30.9 cm | larger in 20/20 rats, Wilcoxon $p = 1.9 \times 10^{-6}$ |
 
 **H1 and H2 are both supported.** Clique topology detects that *some* map is present but not *which* one.
 Comparing each cell's position on the waking map separates the two conditions in every simulated rat. The
@@ -26,21 +26,29 @@ towards the centre of the map.
 
 ## Approach
 
-1. **Simulation** (`src/simulate.py`). 60 place cells with Gaussian fields (σ 8–15 cm, peak 15–25 Hz,
-   background 0.1 Hz) in a 1.5 m × 1.5 m arena; a smooth random walk at 20 cm/s; spikes drawn every 10 ms
-   with probability rate × dt; 15 min per condition.
+1. **Simulation** (`src/simulate.py`). 60 place cells with Gaussian fields ($\sigma$ = 8–15 cm, peak 15–25 Hz,
+   background 0.1 Hz) in a 1.5 m × 1.5 m arena; a smooth random walk at 20 cm/s; in each time step
+   $\Delta t = 10$ ms a cell spikes with probability $P = \text{rate} \times \Delta t$; 15 min per condition.
    - **wake:** path A, original fields
    - **REM-same:** independent path B, same fields
    - **REM-remapped:** path B, field centres permuted between cells (each cell keeps its own width and peak)
-2. **Part 1: clique topology** (Giusti et al. 2015). Pairwise correlations Cᵢⱼ (τ_max = 1 s) → order
-   complex → Betti curves β₁–β₃ for edge density ρ ≤ 0.6 (ripser) → integrated Betti values, compared with
-   100 geometric (d = N) and 1000 shuffled controls. Repeated for 50 simulated rats.
-3. **Part 2: waking map.** Wake spikes in 250 ms bins (smoothed, √, unit length) → 2-D Isomap map
+2. **Part 1: clique topology** (Giusti et al. 2015). For every pair of cells, the normalised cross-correlation
+
+   $$C_{ij} = \frac{\max(n_{ij},\, n_{ji})}{r_i\, r_j\, T\, \tau_{\max}}, \qquad \tau_{\max} = 1\ \text{s},$$
+
+   where $n_{ij}$ is the number of times cell $j$ spikes within $\tau_{\max}$ after a spike of cell $i$, $r_i$ is
+   the mean firing rate and $T$ the recording length. The denominator is the count expected by chance, so
+   $C_{ij} > 1$ means the two cells fire together more often than chance. Pairs are added from highest to lowest
+   $C_{ij}$ (order complex) → Betti curves $\beta_1$–$\beta_3$ for edge density $\rho \le 0.6$ (ripser) →
+   integrated Betti values $\bar\beta_m$, compared with 100 geometric ($d = N$) and 1000 shuffled controls.
+   Repeated for 50 simulated rats.
+3. **Part 2: waking map.** Wake spikes in 250 ms bins (smoothed, square-rooted, scaled to unit length) → 2-D Isomap map
    (15 neighbours). REM bins are placed on the same map. Each cell's spot = spike-weighted mean map
    position; shift = distance between its REM and wake spots, compared with a relabelling control and with
    the true shift. Repeated for 20 simulated rats.
 
-Only the order of Cᵢⱼ enters the Betti curves, so relabelling the cells (C′ = PCPᵀ) cannot change them; this
+Only the order of the $C_{ij}$ enters the Betti curves, so relabelling the cells ($C' = PCP^\top$ for a
+permutation matrix $P$) cannot change them; this
 is checked numerically in `src/relabel_check.py`.
 
 ## Setup
@@ -49,6 +57,8 @@ Requires [uv](https://docs.astral.sh/uv/). Python 3.12 is pinned because `ripser
 support newer versions.
 
 ```bash
+git clone https://github.com/olivialecomte/clique-topology-remapping.git
+cd clique-topology-remapping
 uv sync                                  # creates .venv with the exact versions in uv.lock
 ```
 
@@ -81,7 +91,7 @@ To explore the data in a notebook: `uv run jupyter lab`, then open `src/plots.ip
 ```
 src/
   simulate.py              path, place fields, spikes, three conditions, save/load
-  correlations.py          Giusti's Cᵢⱼ and field distances
+  correlations.py          Giusti's C_ij and field distances
   betti.py                 order complex → Betti curves, integrated Betti values
   controls.py              geometric and shuffled controls, top-whisker test
   compare_seeds.py         H1 across 50 simulated rats (paired Wilcoxon)
